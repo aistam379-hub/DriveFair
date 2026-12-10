@@ -98,7 +98,7 @@ function deny(data: AppData, actor: string, contractId: string, action: Action |
     actor,
     role: 'outsider',
     type: 'access.denied',
-    summary: `محاولة مرفوضة: ${action}`,
+    summary: `محاولة مرفوضة (${action}) على ${contractId}`,
     data: { contractId, action },
   });
   // الرسالة واحدة سواء كان العقد غير موجود أو غير مسموح، فلا يُكشف وجوده
