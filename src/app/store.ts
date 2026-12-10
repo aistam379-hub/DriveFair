@@ -3,6 +3,7 @@
 import { execute, logDenied, tamperEvidence, tamperLog } from '../core/contract';
 import type { Command, Result } from '../core/contract';
 import { nowIso } from '../core/format';
+import { roleIn } from '../core/permissions';
 import { seedReference } from '../core/seed';
 import type { SeedStage } from '../core/seed';
 import { recordChange, syncNow } from '../core/sync';
@@ -262,7 +263,17 @@ export class Store {
     this.toast('مُسحت كل البيانات التجريبية', 'info');
   }
 
+  /** يسمح بأدوات الاختبار لمن له دور في العقد فقط. غيره يُمنع وتُسجَّل المحاولة. */
+  private canTouch(contractId: string, action: string): boolean {
+    const user = this.user();
+    if (user && roleIn(this.s.data.contracts[contractId], user.id) !== 'outsider') return true;
+    this.denied(contractId, action);
+    this.toast('لا تملك صلاحية على هذا العقد. سُجّلت المحاولة', 'bad');
+    return false;
+  }
+
   tamper(kind: 'evidence' | 'log', contractId: string): void {
+    if (!this.canTouch(contractId, `tamper:${kind}`)) return;
     const next = kind === 'evidence' ? tamperEvidence(this.s.data, contractId) : tamperLog(this.s.data, contractId);
     this.set({ data: next });
     this.toast(kind === 'evidence' ? 'عُدّلت صورة دون تحديث بصمتها' : 'عُدّل حدث في السجل دون إعادة حساب تجزئته', 'info');
@@ -270,6 +281,7 @@ export class Store {
 
   /** يستعيد نسخة العقد السليمة من الخادم المحاكى */
   restoreFromServer(contractId: string): void {
+    if (!this.canTouch(contractId, 'restore')) return;
     const server = this.s.data.server[contractId];
     if (!server) {
       this.toast('لا نسخة على الخادم لهذا العقد', 'bad');

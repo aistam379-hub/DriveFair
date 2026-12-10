@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { currentContract, ROLE_LABEL, useApp, useStore, userOf } from '../app/ctx';
+import { currentContract, ROLE_LABEL, useApp, useStore, userOf, visibleOutbox } from '../app/ctx';
 import { navigate, paths, useRoute } from '../app/router';
-import { pendingCount } from '../core/sync';
 import { USERS } from '../core/types';
 import type { Role } from '../core/types';
 import { Led } from './atoms';
@@ -37,7 +36,7 @@ export function Shell({ title, sub, back, tabs, foot, bare, hideDock, children }
   const bodyRef = useRef<HTMLElement>(null);
   const user = userOf(s.userId);
   const cur = currentContract(s);
-  const pending = pendingCount(s.data);
+  const pending = visibleOutbox(s.data, s.userId).filter((o) => o.status === 'pending').length;
 
   useEffect(() => {
     document.documentElement.dataset.theme = s.theme;

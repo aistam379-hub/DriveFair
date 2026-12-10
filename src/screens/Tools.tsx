@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp, useStore, userOf } from '../app/ctx';
+import { useApp, useStore, userOf, visibleContracts } from '../app/ctx';
 import { verifyContract } from '../core/contract';
 import { fmtDateTime } from '../core/format';
 import { verifyChain } from '../core/log';
@@ -14,13 +14,14 @@ export function Tools() {
   const s = useApp();
   const [tab, setTab] = useState(0);
   const [sure, setSure] = useState(false);
-  const ids = Object.keys(s.data.contracts);
+  const ids = visibleContracts(s.data, s.userId).map((c) => c.id);
   const [pick, setPick] = useState('');
   const target = ids.includes(pick) ? pick : ids.includes(s.currentId ?? '') ? (s.currentId as string) : ids[ids.length - 1] ?? '';
   const c = target ? s.data.contracts[target] : undefined;
   const v = c ? verifyContract(c) : null;
-  const log = s.data.accessLog;
-  const accessChain = verifyChain(log);
+  // كل مستخدم يرى محاولاته هو فقط. سلامة السلسلة تُفحص على السجل كله.
+  const log = s.data.accessLog.filter((e) => e.actor === s.userId);
+  const accessChain = verifyChain(s.data.accessLog);
   const server = target ? s.data.server[target] : undefined;
   const serverOk = server ? verifyContract(server).allOk : null;
 

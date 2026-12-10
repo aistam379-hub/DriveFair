@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useApp, useStore } from '../app/ctx';
+import { useApp, useStore, visibleContracts, visibleOutbox } from '../app/ctx';
 import { fmtDateTime } from '../core/format';
-import { failedCount, pendingCount, unsyncedCount } from '../core/sync';
+import { unsyncedCount } from '../core/sync';
 import { Banner, Btn, Card, Empty, Led, Num, Sec, Switch } from '../ui/atoms';
 import { Shell } from '../ui/Shell';
 
@@ -9,9 +9,11 @@ export function SyncScreen() {
   const store = useStore();
   const s = useApp();
   const [tab, setTab] = useState(0);
-  const pending = pendingCount(s.data);
-  const failed = failedCount(s.data);
-  const ids = Object.keys(s.data.contracts);
+  // يرى المستخدم صادر عقوده فقط ونسخها على الخادم
+  const outbox = visibleOutbox(s.data, s.userId);
+  const pending = outbox.filter((o) => o.status === 'pending').length;
+  const failed = outbox.filter((o) => o.status === 'failed').length;
+  const ids = visibleContracts(s.data, s.userId).map((c) => c.id);
   return (
     <Shell
       title="المزامنة"
@@ -56,11 +58,11 @@ export function SyncScreen() {
       ) : null}
 
       {tab === 1 ? (
-        s.data.outbox.length === 0 ? (
+        outbox.length === 0 ? (
           <Empty icon="check" title="الصادر فارغ" sub="كل ما فعلته وصل إلى الخادم." />
         ) : (
           <Card>
-            {s.data.outbox.map((o) => (
+            {outbox.map((o) => (
               <div key={o.id} className="lg">
                 <Led tone={o.status === 'failed' ? 'bad' : 'wait'} icon={o.status === 'failed' ? 'x' : 'clock'}>
                   {o.status === 'failed' ? 'مرفوض' : 'ينتظر'}

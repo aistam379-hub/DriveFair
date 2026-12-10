@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { roleIn } from '../core/permissions';
-import type { AppData, Contract, Role, User } from '../core/types';
+import type { AppData, Contract, OutboxItem, Role, User } from '../core/types';
 import { USERS } from '../core/types';
 import type { AppState, Store } from './store';
 
@@ -30,6 +30,18 @@ export function partyContracts(data: AppData, userId: string | null): Contract[]
   return Object.values(data.contracts)
     .filter((c) => c.tenantId === userId || c.officeId === userId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+}
+
+/** كل عقد للمستخدم فيه دور (طرف، أو مراجع بعد الإحالة). غير ذلك لا يُعرض له إطلاقاً. */
+export function visibleContracts(data: AppData, userId: string | null): Contract[] {
+  if (!userId) return [];
+  return Object.values(data.contracts).filter((c) => roleIn(c, userId) !== 'outsider');
+}
+
+/** عناصر الصادر التي تخص عقوداً يراها المستخدم فقط */
+export function visibleOutbox(data: AppData, userId: string | null): OutboxItem[] {
+  const ids = new Set(visibleContracts(data, userId).map((c) => c.id));
+  return data.outbox.filter((o) => ids.has(o.contractId));
 }
 
 /** القضايا المحالة إلى المراجع (غير المحسومة أولاً) */
